@@ -1,11 +1,12 @@
 import express from 'express';
-import { buscarAcoes, criarAcoes, removerAcao, atualizarAcao } from '../controller/acoesController.js';
+import { buscarAcoes, criarAcoes, removerAcao, atualizarAcao, baixarHistoricoAcoesXlsx } from '../controller/acoesController.js';
 import { autenticar } from '../middlewares/autenticacaoUsuario.js';
 import { exigirEmpresa, exigirPapel } from '../middlewares/exigirPapel.js';
 const router = express.Router();
 
 router.use(autenticar, exigirPapel('gestor', 'colaborador'), exigirEmpresa);
 
+router.get('/xlsx', exigirPapel('gestor'), baixarHistoricoAcoesXlsx);
 router.get('/', buscarAcoes);
 router.post('/', criarAcoes);
 router.delete('/:id', removerAcao);

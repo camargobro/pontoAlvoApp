@@ -240,11 +240,24 @@
 
         <div class="pa-card pa-card--tabela">
 
-          <div class="pa-tabela-topo pa-label">
-            Cor das vidas:
-            <span class="pa-vendas--zero">0</span>,
-            <span class="pa-vendas--baixa">de 1 a 4</span>,
-            <span class="pa-vendas--boa">5 ou mais</span>
+          <div class="pa-tabela-topo row items-center justify-between q-gutter-md">
+            <div class="pa-label">
+              Cor das vidas:
+              <span class="pa-vendas--zero">0</span>,
+              <span class="pa-vendas--baixa">de 1 a 4</span>,
+              <span class="pa-vendas--boa">5 ou mais</span>
+            </div>
+            <q-btn
+              v-if="isHistory && podeExportarHistorico"
+              outline
+              color="primary"
+              label="Exportar planilha"
+              no-caps
+              icon="download"
+              :loading="exportandoHistorico"
+              :disable="carregandoAcoes || carregandoPontos || intervaloDatasInvalido"
+              @click="baixarHistorico"
+            />
           </div>
 
           <q-table
@@ -441,6 +454,7 @@ const hoje = formatarDataInput(new Date());
 const filtroHistorico = ref('');
 const dataInicial = ref('');
 const dataFinal = ref('');
+const exportandoHistorico = ref(false);
 const form = ref({ pontoId: '', data: hoje, leads: 0, vendas: 0, degustacao_tele: 0 });
 const formRef = ref(null);
 const addNewPonto = ref(false);
@@ -507,6 +521,7 @@ async function salvarEdicaoAcao() {
 }
 
 const isHistory = computed(() => route.path === '/app/historico-acoes');
+const podeExportarHistorico = temPapel('gestor');
 const podeAlterarAcao = (acao) =>
   temPapel('gestor') ||
   (temPapel('colaborador') && String(acao.usuarioId || '') === String(usuarioAtual?.id || ''));
@@ -635,6 +650,40 @@ function limparFiltrosHistorico() {
   filtroHistorico.value = '';
   dataInicial.value = '';
   dataFinal.value = '';
+}
+
+async function baixarHistorico() {
+  exportandoHistorico.value = true;
+
+  try {
+    const parametros = new URLSearchParams();
+    const busca = filtroHistorico.value.trim();
+    if (busca) parametros.set('busca', busca);
+    if (dataInicial.value) parametros.set('dataInicial', dataInicial.value);
+    if (dataFinal.value) parametros.set('dataFinal', dataFinal.value);
+
+    const query = parametros.toString();
+    const response = await apiFetch(`/acoes/xlsx${query ? `?${query}` : ''}`);
+    if (!response.ok) {
+      throw new Error(await mensagemErroResposta(response, 'Não foi possível exportar o histórico.'));
+    }
+
+    const blob = await response.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = 'historico-acoes.xlsx';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(blobUrl);
+    avisar('sucesso', 'Histórico exportado com sucesso.');
+  } catch (error) {
+    console.error('Erro ao exportar histórico:', error);
+    avisar('erro', error.message || 'Não foi possível exportar o histórico.');
+  } finally {
+    exportandoHistorico.value = false;
+  }
 }
 
 function formatDate(value) {

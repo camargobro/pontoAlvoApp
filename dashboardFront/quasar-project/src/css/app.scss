@@ -43,6 +43,10 @@ body.body--dark {
   color-scheme: dark;
 }
 
+html body.body--dark .text-primary {
+  color: #FFFFFF !important;
+}
+
 html body.body--dark .pa-layout {
   --pa-navy: #DCEAF5;
   --pa-suave: #A8B4C3;

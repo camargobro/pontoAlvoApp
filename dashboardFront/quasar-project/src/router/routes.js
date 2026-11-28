@@ -1,7 +1,6 @@
 const routes = [
   { path: '/', component: () => import('pages/landingPage.vue') },
   { path: '/login', component: () => import('pages/AuthPage.vue'), meta: { guestOnly: true } },
-  { path: '/cadastro', component: () => import('pages/AuthPage.vue'), meta: { guestOnly: true } },
   {
     path: '/app',
     component: () => import('layouts/MainLayout.vue'),

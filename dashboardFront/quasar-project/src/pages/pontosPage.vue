@@ -160,6 +160,7 @@
                 <q-select
                   v-model="pontoEmEdicao.cidade"
                   :options="cidadesDisponiveis"
+                  new-value-mode="add-unique"
                   :rules="[obrigatorio]"
                   label="Cidade"
                   lazy-rules
@@ -168,6 +169,7 @@
                   hide-selected
                   fill-input
                   input-debounce="0"
+                  @new-value="adicionarCidade"
                 />
               </div>
             </div>
@@ -273,8 +275,8 @@ import WhatsAppContact from '../components/WhatsAppContact.vue'
 import { apiFetch } from '../services/api.js'
 import { notificar } from '../services/notificacoes.js'
 import { tiposPonto } from '../constants/tiposPonto.js'
-import { listarCidades, normalizarCidade, normalizarTipoPonto } from '../constants/classificacaoPonto.js'
-import { temPapel } from '../services/auth.js'
+import { listarCidades, normalizarCidade, normalizarCidadeUnica, normalizarTipoPonto } from '../constants/classificacaoPonto.js'
+import { getUser, temPapel } from '../services/auth.js'
 
 const $q = useQuasar()
 const pontos = ref([])
@@ -297,14 +299,19 @@ const erroDetalhes = ref('')
 let requisicaoDetalhes = 0
 const paginacao = ref({ sortBy: 'nome', descending: false, rowsPerPage: 10 })
 const podeGerenciarPontos = temPapel('gestor')
+const ufEmpresa = String(getUser()?.empresa?.uf || '').trim().toUpperCase()
 
 const ordenarTexto = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR')
 const tiposPontoDisponiveis = computed(() => {
   return tiposPonto
 })
-const cidadesDisponiveis = computed(() => listarCidades(pontos.value))
+const cidadesDisponiveis = computed(() => listarCidades(pontos.value, ufEmpresa))
 const obrigatorio = (valor) =>
   (typeof valor === 'string' && valor.trim().length > 0) || 'Campo obrigatório'
+
+function adicionarCidade(valor, done) {
+  done(normalizarCidadeUnica(valor, cidadesDisponiveis.value), 'add-unique')
+}
 
 function criarPontoVazio() {
   return { _id: '', nome: '', telefone: '', endereco: '', bairro: '', cidade: '', tipo: '' }

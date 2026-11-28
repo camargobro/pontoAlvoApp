@@ -152,6 +152,7 @@
                     <q-select
                       v-model="novoPonto.cidade"
                       :options="cidadesDisponiveis"
+                      new-value-mode="add-unique"
                       :rules="[obrigatorio]"
                       label="Cidade"
                       lazy-rules
@@ -160,6 +161,7 @@
                       hide-selected
                       fill-input
                       input-debounce="0"
+                      @new-value="adicionarCidade"
                     />
                   </div>
                 </div>
@@ -420,7 +422,7 @@ import { useRoute } from 'vue-router';
 import { apiFetch } from 'src/services/api';
 import { notificar } from 'src/services/notificacoes';
 import { tiposPonto } from 'src/constants/tiposPonto';
-import { listarCidades, normalizarCidade, normalizarTipoPonto } from 'src/constants/classificacaoPonto';
+import { listarCidades, normalizarCidade, normalizarCidadeUnica, normalizarTipoPonto } from 'src/constants/classificacaoPonto';
 import { getUser, temPapel } from 'src/services/auth';
 
 const $q = useQuasar();
@@ -434,6 +436,7 @@ const dialogEdicaoAcao = ref(false);
 const salvandoEdicaoAcao = ref(false);
 const acaoEmEdicao = ref(criarAcaoVazia());
 const usuarioAtual = getUser();
+const ufEmpresa = String(usuarioAtual?.empresa?.uf || '').trim().toUpperCase();
 const hoje = formatarDataInput(new Date());
 const filtroHistorico = ref('');
 const dataInicial = ref('');
@@ -448,7 +451,11 @@ const carregandoPontos = ref(true);
 const carregandoAcoes = ref(true);
 const filtroPonto = ref('');
 const paginacao = ref({ rowsPerPage: 10 });
-const cidadesDisponiveis = computed(() => listarCidades(pontos.value));
+const cidadesDisponiveis = computed(() => listarCidades(pontos.value, ufEmpresa));
+
+function adicionarCidade(valor, done) {
+  done(normalizarCidadeUnica(valor, cidadesDisponiveis.value), 'add-unique');
+}
 
 function avisar(tipo, message) {
   notificar($q, tipo, message);

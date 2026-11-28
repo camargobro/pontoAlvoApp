@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
-import { Pontos } from '../model/modelPonto.js';
-import { geocodificar } from '../model/geocodificar.js';
+import { geocodificarPonto, Pontos } from '../model/modelPonto.js';
 
 try {
   if (!process.env.GEOCODING_EMAIL) {
@@ -14,7 +13,7 @@ try {
   console.log(`${pontos.length} ponto(s) sem coordenadas`);
 
   for (const ponto of pontos) {
-    const coords = await geocodificar(ponto);
+    const coords = await geocodificarPonto(ponto);
     if (coords) {
       await Pontos.updateOne({ _id: ponto._id }, coords);
       console.log('ok:', ponto.nome);

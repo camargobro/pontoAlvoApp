@@ -89,18 +89,18 @@ async function migrarEmpresas() {
 
   const indicesEmpresa = await empresasCollection.listIndexes().toArray();
   for (const indice of indicesEmpresa) {
-    if (indice.unique && !indice.partialFilterExpression &&
+    if (indice.unique &&
         Object.keys(indice.key).length === 1 && indice.key.cnpj === 1) {
       await empresasCollection.dropIndex(indice.name);
     }
   }
-  await empresasCollection.createIndex(
-    { cnpj: 1 },
-    {
-      unique: true,
-      partialFilterExpression: { cnpj: { $type: 'string', $gt: '' } }
-    }
-  );
+  if (!indicesEmpresa.some((indice) => !indice.unique &&
+      Object.keys(indice.key).length === 1 && indice.key.cnpj === 1)) {
+    await empresasCollection.createIndex(
+      { cnpj: 1 },
+      { partialFilterExpression: { cnpj: { $type: 'string', $gt: '' } } }
+    );
+  }
 
   let migrados = 0;
   for (const usuario of usuarios) {

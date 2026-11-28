@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Acoes } from './modelAcao.js';
+import { getEmpresa } from './modelEmpresa.js';
 import { geocodificar } from './geocodificar.js';
 
 const pontosSchema = new mongoose.Schema({
@@ -16,9 +17,28 @@ const pontosSchema = new mongoose.Schema({
 
 export const Pontos = mongoose.model('Pontos', pontosSchema);
 
+const nomesEstadosPorUf = new Map([
+  ['PR', 'Paraná'],
+  ['RS', 'Rio Grande do Sul']
+]);
+
+export async function geocodificarPonto(ponto) {
+  if (!ponto.empresaId) {
+    throw new Error('empresaId obrigatório para geocodificar o ponto.');
+  }
+
+  const empresa = await getEmpresa(ponto.empresaId);
+  const estado = nomesEstadosPorUf.get(String(empresa?.uf || '').trim().toUpperCase());
+  if (!estado) {
+    throw new Error(`UF não cadastrada para a empresa ${ponto.empresaId}.`);
+  }
+
+  return geocodificar({ ...ponto, estado });
+}
+
 async function obterCoordenadas(ponto) {
   try {
-    return await geocodificar(ponto);
+    return await geocodificarPonto(ponto);
   } catch (error) {
     console.error('Erro ao geocodificar ponto:', error.message);
     return null;
@@ -107,7 +127,7 @@ export async function putPonto(id, empresaId, dados) {
     : null;
   const coords = enderecoAnterior === enderecoNovo && coordenadasExistentes
     ? coordenadasExistentes
-    : await obterCoordenadas({ endereco, bairro, cidade });
+    : await obterCoordenadas({ endereco, bairro, cidade, empresaId });
 
   return await Pontos.findOneAndUpdate(
     { _id: id, empresaId },

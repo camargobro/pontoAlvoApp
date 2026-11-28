@@ -1,4 +1,3 @@
-import { Empresa } from '../model/modelEmpresa.js';
 import { Usuario } from '../model/modelUsuario.js';
 
 const papeisEmpresa = ['gestor', 'colaborador'];
@@ -26,10 +25,6 @@ export function papelEmpresaValido(papel) {
 
 export async function verificarEmailDuplicado(email) {
   return Usuario.findOne({ email: emailCaseInsensitive(normalizarEmail(email)) });
-}
-
-export async function verificarCnpjDuplicado(cnpj) {
-  return Empresa.findOne({ cnpj: normalizarCnpj(cnpj) });
 }
 
 export async function loginUsuario(email) {

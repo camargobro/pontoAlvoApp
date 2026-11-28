@@ -200,7 +200,7 @@ import { chaveCidade, listarCidades, normalizarCidade, normalizarTipoPonto } fro
 import { notificar } from 'src/services/notificacoes'
 import { useQuasar } from 'quasar'
 import WhatsAppContact from 'src/components/WhatsAppContact.vue'
-import { temPapel } from 'src/services/auth'
+import { getUser, temPapel } from 'src/services/auth'
 
 const $q = useQuasar()
 const ranking = ref([])
@@ -212,6 +212,7 @@ const cidadeSelecionada = ref(null)
 const tipoSelecionado = ref(null)
 const pagination = ref({ rowsPerPage: 10 })
 const podeExportar = temPapel('gestor')
+const ufEmpresa = String(getUser()?.empresa?.uf || '').trim().toUpperCase()
 const dialogDetalhes = ref(false)
 const pontoSelecionadoDetalhes = ref(null)
 const pontoDetalhado = ref(null)
@@ -220,7 +221,7 @@ const carregandoDetalhes = ref(false)
 const erroDetalhes = ref('')
 let requisicaoDetalhes = 0
 
-const cidades = computed(() => listarCidades(ranking.value))
+const cidades = computed(() => listarCidades(ranking.value, ufEmpresa))
 const tipos = tiposPonto
 
 const rankingFiltrado = computed(() => {

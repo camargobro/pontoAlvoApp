@@ -310,6 +310,7 @@
                 <q-select
                   v-model="novoPonto.cidade"
                   :options="cidadesDisponiveis"
+                  new-value-mode="add-unique"
                   :rules="[obrigatorio]"
                   label="Cidade"
                   lazy-rules
@@ -318,6 +319,7 @@
                   hide-selected
                   fill-input
                   input-debounce="0"
+                  @new-value="adicionarCidade"
                 />
               </div>
             </div>
@@ -418,9 +420,10 @@ import ConfirmDialog from 'src/components/ConfirmDialog.vue'
 import { QCalendarMonth } from '@quasar/quasar-ui-qcalendar/QCalendarMonth'
 import '@quasar/quasar-ui-qcalendar/QCalendarMonth.css'
 import { tiposPonto } from 'src/constants/tiposPonto'
-import { listarCidades, normalizarCidade, normalizarTipoPonto } from 'src/constants/classificacaoPonto'
+import { listarCidades, normalizarCidade, normalizarCidadeUnica, normalizarTipoPonto } from 'src/constants/classificacaoPonto'
 import { apiFetch } from 'src/services/api'
 import { notificar } from 'src/services/notificacoes'
+import { getUser } from 'src/services/auth'
 
 const $q = useQuasar()
 const calendarios = [
@@ -448,6 +451,7 @@ const filtroPonto = ref('')
 const pontosFiltrados = ref([])
 const form = ref(criarFormulario())
 const novoPonto = ref(criarPontoVazio())
+const ufEmpresa = String(getUser()?.empresa?.uf || '').trim().toUpperCase()
 
 const calendarioAtual = computed(() =>
   calendarios.find((calendario) => calendario.value === calendarioSelecionado.value) || calendarios[0],
@@ -461,11 +465,15 @@ const agendamentosDoCalendario = computed(() =>
     .filter((agendamento) => Number(agendamento.calendario) === calendarioSelecionado.value)
     .sort((a, b) => String(a.hora).localeCompare(String(b.hora))),
 )
-const cidadesDisponiveis = computed(() => listarCidades(pontos.value))
+const cidadesDisponiveis = computed(() => listarCidades(pontos.value, ufEmpresa))
 const obrigatorio = (valor) =>
   (typeof valor === 'string' && valor.trim().length > 0) || 'Campo obrigatório'
 const calendarioObrigatorio = (valor) =>
   [1, 2, 3].includes(Number(valor)) || 'Selecione um calendário válido'
+
+function adicionarCidade(valor, done) {
+  done(normalizarCidadeUnica(valor, cidadesDisponiveis.value), 'add-unique')
+}
 
 function dataAtual() {
   const data = new Date()

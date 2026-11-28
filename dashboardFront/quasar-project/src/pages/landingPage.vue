@@ -45,8 +45,8 @@
               color="secondary"
               text-color="primary"
               size="lg"
-              label="Começar agora"
-              to="/cadastro"
+              label="Entrar"
+              to="/login"
             />
             <q-btn
               flat
@@ -300,8 +300,8 @@
             color="secondary"
             text-color="primary"
             size="lg"
-            label="Começar agora"
-            to="/cadastro"
+            label="Entrar"
+            to="/login"
           />
         </div>
       </div>

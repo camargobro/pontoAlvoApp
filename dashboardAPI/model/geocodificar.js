@@ -116,8 +116,11 @@ async function buscarNaFila(consulta) {
   return requisicao;
 }
 
-export async function geocodificar({ endereco, bairro, cidade }) {
-  const completo = await buscarNaFila(`${endereco}, ${bairro}, ${cidade}, Brasil`);
+export async function geocodificar({ endereco, bairro, cidade, estado }) {
+  const estadoConsulta = typeof estado === 'string' ? estado.trim() : '';
+  if (!estadoConsulta) throw new Error('Estado obrigatório para geocodificar o endereço.');
+
+  const completo = await buscarNaFila(`${endereco}, ${bairro}, ${cidade}, ${estadoConsulta}, Brasil`);
   if (completo) return completo;
-  return buscarNaFila(`${bairro}, ${cidade}, Brasil`);
+  return buscarNaFila(`${bairro}, ${cidade}, ${estadoConsulta}, Brasil`);
 }

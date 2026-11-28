@@ -2,6 +2,11 @@
 
 A Quasar Project
 
+## API configuration
+Set `VITE_API_URL` in `.env.development` to the local API URL for development, and configure it in the frontend build environment for production. The app will stop with an explicit error if the variable is missing; it will not fall back to the production API.
+
+This only controls which API the frontend calls. To keep local tests away from the production database, also ensure the API's `MONGO_URI` points to a separate test database.
+
 ## Install the dependencies
 ```bash
 yarn

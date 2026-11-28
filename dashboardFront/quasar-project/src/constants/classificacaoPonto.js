@@ -1,13 +1,21 @@
 import { tiposPonto } from './tiposPonto.js'
 
-export const cidadesMapa = [
-  'Porto Alegre',
-  'Alvorada',
-  'Viamão',
-  'Canoas',
-  'São Leopoldo',
-  'Cachoeirinha',
-]
+export const cidadesPorUf = {
+  RS: ['Porto Alegre'],
+  PR: [
+    'Curitiba',
+    'São José dos Pinhais',
+    'Colombo',
+    'Pinhais',
+    'Araucária',
+    'Almirante Tamandaré',
+    'Campo Largo',
+    'Fazenda Rio Grande',
+    'Piraquara',
+  ],
+}
+
+const cidadesPadrao = Object.values(cidadesPorUf).flat()
 
 const aliasesTiposPonto = new Map([
   ['farmacias', 'Farmácia'],
@@ -18,6 +26,8 @@ const aliasesTiposPonto = new Map([
   ['sipats', 'SIPAT'],
 ])
 
+const sufixoUfCidade = /\s*-\s*(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO|rio\s+grande\s+do\s+sul)$/i
+
 function normalizarChave(valor) {
   return String(valor ?? '')
     .trim()
@@ -27,24 +37,30 @@ function normalizarChave(valor) {
     .replace(/\s+/g, ' ')
 }
 
-export function chaveCidade(valor) {
-  const cidade = String(valor ?? '')
+function semSufixoUf(valor) {
+  return String(valor ?? '')
     .split(',')[0]
     .trim()
-    .replace(/\s*-\s*(rs|rio grande do sul)$/i, '')
+    .replace(sufixoUfCidade, '')
+    .trim()
+}
+
+export function chaveCidade(valor) {
+  const cidade = semSufixoUf(valor)
   const chave = normalizarChave(cidade)
   return chave === 'poa' || chave === 'p. alegre' ? 'porto alegre' : chave
 }
 
 export function normalizarCidade(valor) {
-  const texto = String(valor ?? '')
-    .split(',')[0]
-    .trim()
-    .replace(/\s*-\s*(rs|rio grande do sul)$/i, '')
-    .replace(/\s+/g, ' ')
+  const texto = semSufixoUf(valor).replace(/\s+/g, ' ')
   const chave = chaveCidade(texto)
-  const cidadeConhecida = cidadesMapa.find((cidade) => chaveCidade(cidade) === chave)
+  const cidadeConhecida = cidadesPadrao.find((cidade) => chaveCidade(cidade) === chave)
   return cidadeConhecida || texto
+}
+
+export function normalizarCidadeUnica(valor, cidades = []) {
+  const normalizada = normalizarCidade(valor)
+  return cidades.find((cidade) => chaveCidade(cidade) === chaveCidade(normalizada)) || normalizada
 }
 
 export function normalizarTipoPonto(valor) {
@@ -56,9 +72,14 @@ export function normalizarTipoPonto(valor) {
   return tipoConhecido || (chave ? 'OUTROS' : '')
 }
 
-export function listarCidades(pontos = []) {
+export function listarCidades(pontos = [], uf) {
+  const ufNormalizada = String(uf ?? '').trim().toUpperCase()
+  const cidadesUf = Object.prototype.hasOwnProperty.call(cidadesPorUf, ufNormalizada)
+    ? cidadesPorUf[ufNormalizada]
+    : []
+  const cidadesPontos = Array.isArray(pontos) ? pontos.map((ponto) => ponto?.cidade) : []
   const cidades = new Map()
-  for (const cidade of [...cidadesMapa, ...pontos.map((ponto) => ponto.cidade)]) {
+  for (const cidade of [...cidadesUf, ...cidadesPontos]) {
     const canonica = normalizarCidade(cidade)
     const chave = chaveCidade(canonica)
     if (chave && !cidades.has(chave)) cidades.set(chave, canonica)

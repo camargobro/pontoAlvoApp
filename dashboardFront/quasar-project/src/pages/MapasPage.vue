@@ -157,13 +157,19 @@ import L from 'leaflet'
 import { HeatLayer } from 'leaflet.heat'
 import 'leaflet/dist/leaflet.css'
 import { apiFetch } from 'src/services/api'
-import { cidadesMapa, chaveCidade, normalizarCidade, normalizarTipoPonto } from 'src/constants/classificacaoPonto'
+import { chaveCidade, listarCidades, normalizarCidade, normalizarTipoPonto } from 'src/constants/classificacaoPonto'
+import { getUser } from 'src/services/auth'
 
-const cidades = cidadesMapa
-
-const cidadesSelecionadas = ref([...cidades])
+const ufEmpresa = String(getUser()?.empresa?.uf || '').trim().toUpperCase()
+const centrosPorUf = new Map([
+  ['RS', { coordenadas: [-30.0346, -51.2177], zoom: 12 }],
+  ['PR', { coordenadas: [-25.4284, -49.2733], zoom: 12 }]
+])
+const centroRegiao = centrosPorUf.get(ufEmpresa) || { coordenadas: [-15.79, -47.88], zoom: 4 }
 const mapaElemento = ref(null)
 const pontos = ref([])
+const cidades = computed(() => listarCidades(pontos.value, ufEmpresa))
+const cidadesSelecionadas = ref([])
 const carregando = ref(false)
 const erro = ref('')
 const dialogDetalhes = ref(false)
@@ -176,8 +182,20 @@ let mapa = null
 let camadaCalor = null
 let marcadores = null
 let requisicaoDetalhes = 0
+let selecaoCidadesManual = false
 
-const todasSelecionadas = computed(() => cidadesSelecionadas.value.length === cidades.length)
+watch(cidades, (novasCidades) => {
+  if (!selecaoCidadesManual) {
+    cidadesSelecionadas.value = [...novasCidades]
+    return
+  }
+
+  const cidadesValidas = new Set(novasCidades.map(chaveCidade))
+  cidadesSelecionadas.value = cidadesSelecionadas.value
+    .filter((cidade) => cidadesValidas.has(chaveCidade(cidade)))
+}, { immediate: true })
+
+const todasSelecionadas = computed(() => cidadesSelecionadas.value.length === cidades.value.length)
 const resumoSelecao = computed(() => {
   const quantidade = cidadesSelecionadas.value.length
   if (quantidade === 0) return 'Nenhuma cidade selecionada'
@@ -291,6 +309,7 @@ function limparDetalhes() {
 }
 
 function alternarCidade(cidade) {
+  selecaoCidadesManual = true
   if (cidadesSelecionadas.value.includes(cidade)) {
     cidadesSelecionadas.value = cidadesSelecionadas.value.filter((item) => item !== cidade)
     return
@@ -300,7 +319,8 @@ function alternarCidade(cidade) {
 }
 
 function alternarTodasCidades() {
-  cidadesSelecionadas.value = todasSelecionadas.value ? [] : [...cidades]
+  selecaoCidadesManual = true
+  cidadesSelecionadas.value = todasSelecionadas.value ? [] : [...cidades.value]
 }
 
 function atualizarCamadas() {
@@ -367,7 +387,7 @@ function atualizarCamadas() {
       { padding: [36, 36], maxZoom: 13 }
     )
   } else {
-    mapa.setView([-29.95, -51.15], 10)
+    mapa.setView(centroRegiao.coordenadas, centroRegiao.zoom)
   }
 }
 
@@ -442,7 +462,8 @@ async function carregarMapa() {
 watch(cidadesSelecionadas, atualizarCamadas)
 
 onMounted(async () => {
-  mapa = L.map(mapaElemento.value, { scrollWheelZoom: false }).setView([-30.0346, -51.2177], 12)
+  mapa = L.map(mapaElemento.value, { scrollWheelZoom: false })
+    .setView(centroRegiao.coordenadas, centroRegiao.zoom)
   marcadores = L.layerGroup().addTo(mapa)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,

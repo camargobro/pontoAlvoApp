@@ -4,16 +4,14 @@ import {
   apagarUsuario,
   buscarUsuarios,
   criarUsuario,
-  login,
-  registrarEmpresa
+  login
 } from '../controller/usuariosController.js';
 import { autenticar } from '../middlewares/autenticacaoUsuario.js';
 import { exigirEmpresa, exigirPapel } from '../middlewares/exigirPapel.js';
-import { limitarCadastro, limitarLogin } from '../middlewares/limiteRequisicoes.js';
+import { limitarLogin } from '../middlewares/limiteRequisicoes.js';
 
 const router = express.Router();
 
-router.post('/registrar', limitarCadastro, registrarEmpresa);
 router.post('/login', limitarLogin, login);
 
 router.use(autenticar);

@@ -1,6 +1,10 @@
 import { clearSession, getToken } from './auth'
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://dashboardvendaexterna.onrender.com'
+const API_URL = import.meta.env.VITE_API_URL?.trim()
+
+if (!API_URL) {
+  throw new Error('VITE_API_URL não configurada. Defina a URL da API para este ambiente.')
+}
 
 export function apiUrl (path) {
   return `${API_URL}${path}`

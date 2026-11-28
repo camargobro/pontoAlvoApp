@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import 'dotenv/config';
-import { getEmpresa, postEmpresa, serializarAcessoEmpresa } from '../model/modelEmpresa.js';
+import { getEmpresa, serializarAcessoEmpresa } from '../model/modelEmpresa.js';
 import {
   contarGestores,
   deleteUsuario,
@@ -13,10 +13,8 @@ import {
 } from '../model/modelUsuario.js';
 import {
   emailValido,
-  normalizarCnpj,
   normalizarEmail,
   papelEmpresaValido,
-  verificarCnpjDuplicado,
   verificarEmailDuplicado,
   loginUsuario
 } from '../regrasNegocios/regraNegociosUsuarios.js';
@@ -35,56 +33,6 @@ function usuarioSeguro(usuario) {
 
 function erroDeDuplicidade(error) {
   return error?.code === 11000;
-}
-
-export async function registrarEmpresa(req, res) {
-  if (!req.body) return res.status(400).json({ error: 'Dados da empresa obrigatórios' });
-  const { nomeEmpresa, cnpj, nome, email, senha } = req.body;
-  const empresaNome = String(nomeEmpresa || '').trim();
-  const usuarioNome = String(nome || '').trim();
-  const cnpjNormalizado = normalizarCnpj(cnpj);
-  const emailNormalizado = normalizarEmail(email);
-
-  if (!req.body || !empresaNome || !usuarioNome || cnpjNormalizado.length !== 14 ||
-      !emailValido(emailNormalizado) || typeof senha !== 'string' || senha.length < 8) {
-    return res.status(400).json({ error: 'Informe os dados da empresa e do gestor; a senha deve ter ao menos 8 caracteres' });
-  }
-
-  let session;
-  try {
-    if (await verificarCnpjDuplicado(cnpjNormalizado) || await verificarEmailDuplicado(emailNormalizado)) {
-      return res.status(409).json({ error: 'CNPJ ou e-mail já cadastrado' });
-    }
-
-    session = await mongoose.startSession();
-    let novoUsuario;
-    await session.withTransaction(async () => {
-      const empresa = await postEmpresa(
-        { nome: empresaNome, cnpj: cnpjNormalizado },
-        { session }
-      );
-      novoUsuario = await postUsuario({
-        nome: usuarioNome,
-        email: emailNormalizado,
-        senha: await bcrypt.hash(senha, saltRounds),
-        empresaId: String(empresa._id),
-        papel: 'gestor'
-      }, { session });
-    });
-
-    return res.status(201).json({
-      message: 'Empresa e gestor criados com sucesso',
-      usuario: usuarioSeguro(novoUsuario)
-    });
-  } catch (error) {
-    if (erroDeDuplicidade(error)) {
-      return res.status(409).json({ error: 'CNPJ ou e-mail já cadastrado' });
-    }
-    console.error('Erro ao registrar empresa:', error);
-    return res.status(500).json({ error: 'Erro ao criar empresa e gestor' });
-  } finally {
-    if (session) await session.endSession();
-  }
 }
 
 export async function login(req, res) {
@@ -109,7 +57,8 @@ export async function login(req, res) {
       empresa = {
         id: String(dadosEmpresa._id),
         nome: dadosEmpresa.nome,
-        cnpj: dadosEmpresa.cnpj
+        cnpj: dadosEmpresa.cnpj,
+        uf: dadosEmpresa.uf
       };
     }
 

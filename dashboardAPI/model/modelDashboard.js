@@ -7,11 +7,11 @@ async function getDadosEmpresa(empresaId) {
         Acoes.find({ empresaId }),
         Pontos.find({ empresaId })
     ]);
-    const pontosIds = new Set(pontos.map(ponto => String(ponto._id)));
+    const pontosPorId = new Map(pontos.map((ponto) => [String(ponto._id), ponto]));
 
     return {
-        acoes: acoes.filter(acao => pontosIds.has(String(acao.pontoId))),
-        pontos
+        acoes: acoes.filter((acao) => pontosPorId.has(String(acao.pontoId))),
+        pontosPorId
     };
 }
 
@@ -38,7 +38,7 @@ export async function getResumo(empresaId) {
 
 export async function getRanking(empresaId) {
     try {
-        const { acoes, pontos } = await getDadosEmpresa(empresaId);
+        const { acoes, pontosPorId } = await getDadosEmpresa(empresaId);
 
         const agrupado = {};
 
@@ -68,9 +68,7 @@ export async function getRanking(empresaId) {
         // Transformar em array + calcular médias
         const resultado = Object.entries(agrupado).map(([pontoId, dados]) => {
 
-            const ponto = pontos.find(
-                p => p._id.toString() === pontoId
-            );
+            const ponto = pontosPorId.get(pontoId);
 
             const mediaVendas =
                 dados.totalVisitas === 0

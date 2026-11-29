@@ -4,6 +4,10 @@
 
 Configure `MONGO_URI` e `JWT_SECRET` no ambiente da API. Para criar o primeiro administrador, configure também `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA` (mínimo de 8 caracteres).
 
+Use `.env.example` como referência para o ambiente local; não copie credenciais reais para esse arquivo. Configure `CORS_ORIGINS` como uma lista separada por vírgulas dos domínios permitidos do front-end. Em produção, a API não libera origens por padrão. No Render, configure `TRUST_PROXY_HOPS=1` para que `req.ip` use o IP encaminhado pelo único proxy confiável; ajuste somente se a topologia de proxies mudar.
+
+Os registros de ações aceitam contagens inteiras de 0 a 1.000.000 e datas no formato `YYYY-MM-DD`. Para executar a suíte mínima: `npm test`.
+
 Antes de subir a nova versão da API:
 
 1. Faça backup do banco.

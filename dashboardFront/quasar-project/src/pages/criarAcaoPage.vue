@@ -432,7 +432,7 @@ import EditButton from 'src/components/EditButton.vue';
 import WhatsAppContact from 'src/components/WhatsAppContact.vue';
 import { useQuasar } from 'quasar';
 import { useRoute } from 'vue-router';
-import { apiFetch } from 'src/services/api';
+import { apiFetch, mensagemErroResposta } from 'src/services/api';
 import { notificar } from 'src/services/notificacoes';
 import { tiposPonto } from 'src/constants/tiposPonto';
 import { listarCidades, normalizarCidade, normalizarCidadeUnica, normalizarTipoPonto } from 'src/constants/classificacaoPonto';
@@ -536,18 +536,6 @@ const naoNegativo = (val) =>
 
 function criarAcaoVazia() {
   return { _id: '', pontoId: '', data: '', leads: '', vendas: '', degustacao_tele: 0 };
-}
-
-async function mensagemErroResposta(response, fallback) {
-  let body = null;
-  try {
-    body = await response.clone().json();
-  } catch {
-    // The API may return a non-JSON 404 for an unregistered route.
-  }
-
-  return body?.error || body?.erro || body?.message ||
-    `${fallback} (HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}).`;
 }
 
 const pontosOptions = computed(() =>
@@ -775,8 +763,7 @@ async function salvarNovoPonto() {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Erro ao criar o ponto');
+      throw new Error(await mensagemErroResposta(response, 'Erro ao criar o ponto'));
     }
 
     const pontoCriado = await response.json();
@@ -881,8 +868,7 @@ async function enviarAcao() {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Erro ao criar ação');
+      throw new Error(await mensagemErroResposta(response, 'Erro ao criar ação'));
     }
 
     const novaAcao = await response.json();

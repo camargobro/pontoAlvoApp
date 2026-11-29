@@ -2,20 +2,8 @@
 import ExcelJS from 'exceljs';
 import { getAcoes, getAcao, postAcoes, deleteAcao, putAcao } from '../model/modelAcao.js';
 import { getPontos } from '../model/modelPonto.js';
-import { verificaIdPonto } from '../regrasNegocios/regrasNegociosAcoes.js';
-
-function camposAcaoValidos({ pontoId, data, leads, vendas, degustacao_tele }) {
-    const numeroValido = (valor) =>
-        (typeof valor === 'string' || typeof valor === 'number') &&
-        valor !== '' && valor !== null && valor !== undefined &&
-        !(typeof valor === 'string' && valor.trim().length === 0) &&
-        Number.isFinite(Number(valor)) && Number(valor) >= 0;
-
-    return typeof pontoId === 'string' && pontoId.trim().length > 0 &&
-        typeof data === 'string' && data.trim().length > 0 &&
-        Number.isFinite(Date.parse(data)) &&
-        numeroValido(leads) && numeroValido(vendas) && numeroValido(degustacao_tele);
-}
+import { camposAcaoValidos, verificaIdPonto } from '../regrasNegocios/regrasNegociosAcoes.js';
+import { objectIdValido } from '../middlewares/validarObjectId.js';
 
 export async function buscarAcoes(req, res) {
     try {
@@ -35,6 +23,9 @@ export async function criarAcoes(req, res) {
         const { pontoId, data, leads, vendas, degustacao_tele } = req.body;
         if (!camposAcaoValidos({ pontoId, data, leads, vendas, degustacao_tele })) {
             return res.status(400).json({ error: "Todos os campos são obrigatórios" });
+        }
+        if (!objectIdValido(pontoId)) {
+            return res.status(400).json({ error: "ID do ponto inválido" });
         }
 
         // Validar se pontoId existe
@@ -98,6 +89,9 @@ export async function atualizarAcao(req, res) {
         const { pontoId, data, leads, vendas, degustacao_tele } = req.body;
         if (!camposAcaoValidos({ pontoId, data, leads, vendas, degustacao_tele })) {
             return res.status(400).json({ error: "Todos os campos são obrigatórios e devem ser válidos" });
+        }
+        if (!objectIdValido(pontoId)) {
+            return res.status(400).json({ error: "ID do ponto inválido" });
         }
         const pontoExiste = await verificaIdPonto(pontoId, req.empresaId);
         if (!pontoExiste) {

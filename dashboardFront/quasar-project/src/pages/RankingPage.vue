@@ -194,7 +194,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { apiFetch } from 'src/services/api'
+import { apiFetch, mensagemErroResposta } from 'src/services/api'
 import { tiposPonto } from 'src/constants/tiposPonto'
 import { chaveCidade, listarCidades, normalizarCidade, normalizarTipoPonto } from 'src/constants/classificacaoPonto'
 import { notificar } from 'src/services/notificacoes'
@@ -377,15 +377,6 @@ async function carregarRanking() {
   }
 }
 
-async function mensagemErroResposta(response, fallback) {
-  try {
-    const body = await response.clone().json()
-    return body.error || body.erro || fallback
-  } catch {
-    return `${fallback} (HTTP ${response.status}).`
-  }
-}
-
 async function baixarRanking() {
   exportando.value = true
 
@@ -397,14 +388,7 @@ async function baixarRanking() {
     const query = parametros.toString()
     const response = await apiFetch(`/dashboard/ranking/xlsx${query ? `?${query}` : ''}`)
     if (!response.ok) {
-      let mensagem = 'Não foi possível exportar o ranking.'
-      try {
-        const body = await response.json()
-        mensagem = body.error || body.erro || mensagem
-      } catch {
-        mensagem = `Não foi possível exportar o ranking (HTTP ${response.status}).`
-      }
-      throw new Error(mensagem)
+      throw new Error(await mensagemErroResposta(response, 'Não foi possível exportar o ranking'))
     }
 
     const blob = await response.blob()

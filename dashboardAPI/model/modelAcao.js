@@ -1,16 +1,18 @@
 import mongoose from 'mongoose';
+import { MAX_ACAO_METRICA } from '../regrasNegocios/limitesAcoes.js';
 
 const acoesSchema = new mongoose.Schema({
   pontoId: { type: String, required: true },
   data: { type: Date, required: true },
-  leads: { type: Number, required: true },
-  vendas: { type: Number, required: true },
-  degustacao_tele: { type: Number, required: true },
+  leads: { type: Number, required: true, min: 0, max: MAX_ACAO_METRICA, validate: Number.isInteger },
+  vendas: { type: Number, required: true, min: 0, max: MAX_ACAO_METRICA, validate: Number.isInteger },
+  degustacao_tele: { type: Number, required: true, min: 0, max: MAX_ACAO_METRICA, validate: Number.isInteger },
   empresaId: { type: String, required: true},
   usuarioId: { type: String }
 });
 
-
+acoesSchema.index({ empresaId: 1 });
+acoesSchema.index({ empresaId: 1, pontoId: 1 });
 
 export const Acoes = mongoose.model('Acoes', acoesSchema);
 

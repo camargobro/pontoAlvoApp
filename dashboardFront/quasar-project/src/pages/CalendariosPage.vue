@@ -421,7 +421,7 @@ import { QCalendarMonth } from '@quasar/quasar-ui-qcalendar/QCalendarMonth'
 import '@quasar/quasar-ui-qcalendar/QCalendarMonth.css'
 import { tiposPonto } from 'src/constants/tiposPonto'
 import { listarCidades, normalizarCidade, normalizarCidadeUnica, normalizarTipoPonto } from 'src/constants/classificacaoPonto'
-import { apiFetch } from 'src/services/api'
+import { apiFetch, mensagemErroResposta } from 'src/services/api'
 import { notificar } from 'src/services/notificacoes'
 import { getUser } from 'src/services/auth'
 
@@ -589,16 +589,6 @@ function filtrarPontos(valor, atualizar) {
     pontosFiltrados.value = opcoesPonto()
       .filter((opcao) => opcao.label.toLocaleLowerCase('pt-BR').includes(termo))
   })
-}
-
-async function mensagemErroResposta(response, fallback) {
-  let corpo = null
-  try {
-    corpo = await response.clone().json()
-  } catch {
-    return `${fallback} (HTTP ${response.status}).`
-  }
-  return corpo?.error || corpo?.erro || corpo?.message || `${fallback} (HTTP ${response.status}).`
 }
 
 async function carregarDados() {

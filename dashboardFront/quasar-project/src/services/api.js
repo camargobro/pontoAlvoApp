@@ -10,6 +10,18 @@ export function apiUrl (path) {
   return `${API_URL}${path}`
 }
 
+export async function mensagemErroResposta (response, fallback) {
+  let corpo = null
+  try {
+    corpo = await response.clone().json()
+  } catch {
+    // Respostas não JSON ainda devem exibir o status HTTP.
+  }
+
+  return corpo?.error || corpo?.erro || corpo?.message ||
+    `${fallback} (HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}).`
+}
+
 export async function apiFetch (path, options = {}) {
   const headers = new Headers(options.headers || {})
   const token = getToken()

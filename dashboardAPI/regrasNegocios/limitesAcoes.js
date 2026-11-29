@@ -1,0 +1,1 @@
+export const MAX_ACAO_METRICA = 1000000;

@@ -272,7 +272,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import DeleteButton from '../components/DeleteButton.vue'
 import EditButton from '../components/EditButton.vue'
 import WhatsAppContact from '../components/WhatsAppContact.vue'
-import { apiFetch } from '../services/api.js'
+import { apiFetch, mensagemErroResposta } from '../services/api.js'
 import { notificar } from '../services/notificacoes.js'
 import { tiposPonto } from '../constants/tiposPonto.js'
 import { listarCidades, normalizarCidade, normalizarCidadeUnica, normalizarTipoPonto } from '../constants/classificacaoPonto.js'
@@ -315,18 +315,6 @@ function adicionarCidade(valor, done) {
 
 function criarPontoVazio() {
   return { _id: '', nome: '', telefone: '', endereco: '', bairro: '', cidade: '', tipo: '' }
-}
-
-async function mensagemErroResposta(response, fallback) {
-  let body = null
-  try {
-    body = await response.clone().json()
-  } catch {
-    // The API may return a non-JSON 404 for an unregistered route.
-  }
-
-  return body?.error || body?.erro || body?.message ||
-    `${fallback} (HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}).`
 }
 
 const columns = [

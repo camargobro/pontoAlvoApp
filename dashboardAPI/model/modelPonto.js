@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Acoes } from './modelAcao.js';
+import { Agendamentos } from './modelAgendamentos.js';
 import { getEmpresa } from './modelEmpresa.js';
 import { geocodificar } from './geocodificar.js';
 
@@ -14,6 +15,8 @@ const pontosSchema = new mongoose.Schema({
   lat: { type: Number },
   lng: { type: Number }
 });
+
+pontosSchema.index({ empresaId: 1 });
 
 export const Pontos = mongoose.model('Pontos', pontosSchema);
 
@@ -99,6 +102,10 @@ export async function deletePonto(id, empresaId) {
       if (!pontoRemovido) return;
 
       await Acoes.deleteMany(
+        { pontoId: String(pontoRemovido._id), empresaId },
+        { session }
+      );
+      await Agendamentos.deleteMany(
         { pontoId: String(pontoRemovido._id), empresaId },
         { session }
       );

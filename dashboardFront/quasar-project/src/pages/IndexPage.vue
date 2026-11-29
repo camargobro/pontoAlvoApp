@@ -401,7 +401,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { apiFetch } from 'src/services/api'
+import { apiFetch, mensagemErroResposta } from 'src/services/api'
 import WhatsAppContact from 'src/components/WhatsAppContact.vue'
 import { notificar } from 'src/services/notificacoes'
 import { useQuasar } from 'quasar'
@@ -739,15 +739,6 @@ async function buscarDados() {
   }
 }
 
-async function mensagemErroResposta(response, fallback) {
-  try {
-    const body = await response.clone().json()
-    return body.error || body.erro || fallback
-  } catch {
-    return `${fallback} (HTTP ${response.status}).`
-  }
-}
-
 onMounted(() => {
   buscarDados()
 })
@@ -761,14 +752,7 @@ async function baixarRanking() {
   try {
     const resp = await apiFetch('/dashboard/ranking/xlsx')
     if (!resp.ok) {
-      let mensagem = `Não foi possível exportar o ranking (HTTP ${resp.status}).`
-      try {
-        const body = await resp.json()
-        mensagem = body.error || body.erro || mensagem
-      } catch {
-        // Keep the HTTP status when the server does not return JSON.
-      }
-      throw new Error(mensagem)
+      throw new Error(await mensagemErroResposta(resp, 'Não foi possível exportar o ranking'))
     }
 
     const blob = await resp.blob()

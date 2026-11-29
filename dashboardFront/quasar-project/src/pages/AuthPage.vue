@@ -74,7 +74,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
-import { apiUrl } from 'src/services/api'
+import { apiUrl, mensagemErroResposta } from 'src/services/api'
 import { saveSession } from 'src/services/auth'
 import { notificar } from 'src/services/notificacoes'
 
@@ -99,9 +99,11 @@ async function enviarFormulario () {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: form.email, senha: form.senha })
     })
-    const data = await response.json()
+    if (!response.ok) {
+      throw new Error(await mensagemErroResposta(response, 'Não foi possível concluir o acesso.'))
+    }
 
-    if (!response.ok) throw new Error(data.error || 'Não foi possível concluir o acesso.')
+    const data = await response.json()
 
     if (
       typeof data?.token !== 'string' ||

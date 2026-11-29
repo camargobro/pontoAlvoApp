@@ -133,7 +133,7 @@ import { useQuasar } from 'quasar'
 import ConfirmDialog from 'src/components/ConfirmDialog.vue'
 import DeleteButton from 'src/components/DeleteButton.vue'
 import EditButton from 'src/components/EditButton.vue'
-import { apiFetch } from 'src/services/api'
+import { apiFetch, mensagemErroResposta } from 'src/services/api'
 import { notificar } from 'src/services/notificacoes'
 import { getUser } from 'src/services/auth'
 
@@ -176,22 +176,13 @@ function rotuloPapel(papel) {
   return papel === 'gestor' ? 'Gestor' : 'Colaborador'
 }
 
-async function erroResposta(response, fallback) {
-  try {
-    const body = await response.json()
-    return body.error || fallback
-  } catch {
-    return `${fallback} (HTTP ${response.status}).`
-  }
-}
-
 async function carregarUsuarios() {
   carregando.value = true
   erroCarregamento.value = ''
 
   try {
     const response = await apiFetch('/usuario')
-    if (!response.ok) throw new Error(await erroResposta(response, 'Não foi possível carregar os usuários'))
+    if (!response.ok) throw new Error(await mensagemErroResposta(response, 'Não foi possível carregar os usuários'))
     usuarios.value = await response.json()
   } catch (error) {
     erroCarregamento.value = error.message || 'Não foi possível carregar os usuários'
@@ -230,7 +221,7 @@ async function salvarUsuario() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     })
-    if (!response.ok) throw new Error(await erroResposta(response, 'Não foi possível salvar o usuário'))
+    if (!response.ok) throw new Error(await mensagemErroResposta(response, 'Não foi possível salvar o usuário'))
 
     const salvo = await response.json()
     if (editando.value) {
@@ -259,7 +250,7 @@ async function excluirUsuario() {
 
   try {
     const response = await apiFetch(`/usuario/${usuario.id}`, { method: 'DELETE' })
-    if (!response.ok) throw new Error(await erroResposta(response, 'Não foi possível excluir o usuário'))
+    if (!response.ok) throw new Error(await mensagemErroResposta(response, 'Não foi possível excluir o usuário'))
     usuarios.value = usuarios.value.filter((item) => item.id !== usuario.id)
     notificar($q, 'sucesso', 'Usuário excluído.')
   } catch (error) {

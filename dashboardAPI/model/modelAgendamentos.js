@@ -10,6 +10,8 @@ const agendamentosSchema = new mongoose.Schema({
   contato: { type: String, required: true }
 });
 
+agendamentosSchema.index({ empresaId: 1 });
+
 export const Agendamentos = mongoose.model('Agendamentos', agendamentosSchema);
 
 export async function postAgendamento(agendamento) {

@@ -6,26 +6,27 @@
   "scripts": {
     "start": "node ./bin/www",
     "dev": "nodemon ./bin/www",
+    "test": "node --test",
     "migrar:cnpj-empresa": "node ./scripts/migrarIndiceCnpjEmpresa.js",
     "migrar:empresas": "node ./scripts/migrarEmpresas.js",
     "criar:empresa": "node ./scripts/criarEmpresa.js",
     "criar:admin": "node ./scripts/criarAdmin.js"
   },
   "dependencies": {
-    "axios": "^1.21.1",
     "bcrypt": "^6.0.0",
-    "cookie-parser": "~1.4.4",
     "cors": "^2.8.6",
     "debug": "~2.6.9",
     "dotenv": "^17.4.1",
     "exceljs": "^4.3.0",
-    "express": "~4.16.1",
+    "express": "^4.21.2",
     "express-rate-limit": "^8.7.3",
+    "helmet": "^8.3.0",
     "http-errors": "~1.6.3",
     "jsonwebtoken": "^9.0.3",
-    "leaflet": "^1.9.4",
-    "leaflet.heat": "^1.0.0",
     "mongoose": "^9.4.1",
-    "morgan": "~1.9.1"
+    "morgan": "^1.10.1"
+  },
+  "overrides": {
+    "uuid": "11.1.1"
   }
 }

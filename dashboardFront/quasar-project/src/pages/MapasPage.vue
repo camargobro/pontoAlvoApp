@@ -156,7 +156,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L from 'leaflet'
 import { HeatLayer } from 'leaflet.heat'
 import 'leaflet/dist/leaflet.css'
-import { apiFetch } from 'src/services/api'
+import { apiFetch, mensagemErroResposta } from 'src/services/api'
 import { chaveCidade, listarCidades, normalizarCidade, normalizarTipoPonto } from 'src/constants/classificacaoPonto'
 import { getUser } from 'src/services/auth'
 
@@ -238,18 +238,6 @@ const colunasHistoricoPonto = [
 function formatarDataHistorico(value) {
   const data = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/)
   return data ? `${data[3]}/${data[2]}/${data[1]}` : value || '—'
-}
-
-async function mensagemErroResposta(response, fallback) {
-  let body = null
-  try {
-    body = await response.clone().json()
-  } catch {
-    // A API pode responder com texto ou sem conteúdo.
-  }
-
-  return body?.error || body?.erro || body?.message ||
-    `${fallback} (HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}).`
 }
 
 async function carregarDetalhesPonto() {
@@ -413,14 +401,7 @@ async function carregarMapa() {
 
     async function lerLista(response, recurso) {
       if (!response.ok) {
-        let mensagem = `Não foi possível carregar ${recurso} (HTTP ${response.status}).`
-        try {
-          const body = await response.json()
-          if (body.error) mensagem = body.error
-        } catch {
-          // Mantém a mensagem HTTP quando a resposta não contém JSON.
-        }
-        throw new Error(mensagem)
+        throw new Error(await mensagemErroResposta(response, `Não foi possível carregar ${recurso}`))
       }
 
       const dados = await response.json()

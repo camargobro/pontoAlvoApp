@@ -1,6 +1,7 @@
 const URL_BASE = 'https://nominatim.openstreetmap.org/search';
 const INTERVALO_MINIMO_MS = 1100;
 const MAX_TENTATIVAS = 3;
+const TIMEOUT_REQUISICAO_MS = 10000;
 
 const pausa = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -66,47 +67,60 @@ async function buscarNaFila(consulta) {
     for (let tentativa = 0; tentativa < MAX_TENTATIVAS; tentativa += 1) {
       await pausa(Math.max(0, proximaRequisicao - Date.now()));
 
-      const res = await fetch(`${URL_BASE}?${params}`, {
-        headers: {
-          'User-Agent': contato ? `PontoAlvo/1.0 (${contato})` : 'PontoAlvo/1.0'
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), TIMEOUT_REQUISICAO_MS);
+
+      try {
+        const res = await fetch(`${URL_BASE}?${params}`, {
+          headers: {
+            'User-Agent': contato ? `PontoAlvo/1.0 (${contato})` : 'PontoAlvo/1.0'
+          },
+          signal: controller.signal
+        });
+        proximaRequisicao = Date.now() + INTERVALO_MINIMO_MS;
+
+        if (res.status === 429) {
+          await res.arrayBuffer();
+          throw mensagemLimite(consulta, res);
         }
-      });
-      proximaRequisicao = Date.now() + INTERVALO_MINIMO_MS;
 
-      if (res.status === 429) {
-        await res.arrayBuffer();
-        throw mensagemLimite(consulta, res);
+        if (res.status === 503 && tentativa < MAX_TENTATIVAS - 1) {
+          proximaRequisicao = Math.max(
+            proximaRequisicao,
+            Date.now() + atrasoRetry(res, tentativa)
+          );
+          await res.arrayBuffer();
+          continue;
+        }
+
+        if (!res.ok) {
+          await res.arrayBuffer();
+          const erro = new Error(`Nominatim respondeu HTTP ${res.status} para: ${consulta}`);
+          erro.status = res.status;
+          throw erro;
+        }
+
+        const dados = await res.json();
+        if (!dados.length) {
+          console.info('Nominatim sem resultado para:', consulta);
+          return null;
+        }
+
+        const lat = Number(dados[0].lat);
+        const lng = Number(dados[0].lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          throw new Error(`Nominatim retornou coordenadas inválidas para: ${consulta}`);
+        }
+
+        return { lat, lng };
+      } catch (error) {
+        if (controller.signal.aborted) {
+          throw new Error(`Tempo limite excedido ao consultar Nominatim para: ${consulta}`);
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeout);
       }
-
-      if (res.status === 503 && tentativa < MAX_TENTATIVAS - 1) {
-        proximaRequisicao = Math.max(
-          proximaRequisicao,
-          Date.now() + atrasoRetry(res, tentativa)
-        );
-        await res.arrayBuffer();
-        continue;
-      }
-
-      if (!res.ok) {
-        await res.arrayBuffer();
-        const erro = new Error(`Nominatim respondeu HTTP ${res.status} para: ${consulta}`);
-        erro.status = res.status;
-        throw erro;
-      }
-
-      const dados = await res.json();
-      if (!dados.length) {
-        console.info('Nominatim sem resultado para:', consulta);
-        return null;
-      }
-
-      const lat = Number(dados[0].lat);
-      const lng = Number(dados[0].lon);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-        throw new Error(`Nominatim retornou coordenadas inválidas para: ${consulta}`);
-      }
-
-      return { lat, lng };
     }
 
     return null;

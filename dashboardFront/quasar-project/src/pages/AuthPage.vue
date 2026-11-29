@@ -29,6 +29,7 @@
             type="email"
             autocomplete="email"
             outlined
+            :dark="false"
             :rules="[obrigatorio, validarEmail]"
           />
           <q-input
@@ -37,6 +38,7 @@
             :type="mostrarSenha ? 'text' : 'password'"
             autocomplete="current-password"
             outlined
+            :dark="false"
             :rules="[obrigatorio]"
           >
             <template #append>

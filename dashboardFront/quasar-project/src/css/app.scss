@@ -210,9 +210,11 @@ html body.body--dark .pa-confirm__actions {
 }
 
 html body.body--dark .q-notification.pa-notify {
-  border-color: #354252;
-  background: #1B2532;
-  color: #E7EDF4;
+  border-top-color: #E3E8EE;
+  border-right-color: #E3E8EE;
+  border-bottom-color: #E3E8EE;
+  background: #fff;
+  color: $primary;
 }
 
 @media (prefers-reduced-motion: reduce) {

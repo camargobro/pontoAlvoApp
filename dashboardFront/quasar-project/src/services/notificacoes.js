@@ -10,8 +10,8 @@ export function notificar ($q, tipo, message) {
 
   $q.notify({
     message,
-    color: $q.dark.isActive ? 'dark' : 'white',
-    textColor: $q.dark.isActive ? 'white' : 'primary',
+    color: 'white',
+    textColor: 'dark',
     icon: configuracao.icone,
     classes: `pa-notify pa-notify--${variante}`,
     timeout: configuracao.timeout
